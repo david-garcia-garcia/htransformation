@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strings"
 
 	"github.com/tomMoulard/htransformation/pkg/handler/casing"
 	"github.com/tomMoulard/htransformation/pkg/handler/deleter"
@@ -137,12 +138,28 @@ func (wrw *wrappedResponseWriter) Header() http.Header {
 func (wrw *wrappedResponseWriter) Write(p []byte) (int, error) {
 	wrw.handleResponseHeader()
 
-	n, err := wrw.rw.Write(p)
+	written, err := wrw.rw.Write(p)
 	if err != nil {
 		return 0, fmt.Errorf("write response: %w", err)
 	}
 
-	return n, nil
+	if wrw.isStreaming() {
+		wrw.Flush()
+	}
+
+	return written, nil
+}
+
+// Flush sends the buffered data to the client. It also sends the response
+// header, so the response rules must run first.
+func (wrw *wrappedResponseWriter) Flush() {
+	flusher, ok := wrw.rw.(http.Flusher)
+	if !ok {
+		return
+	}
+
+	wrw.handleResponseHeader()
+	flusher.Flush()
 }
 
 func (wrw *wrappedResponseWriter) WriteHeader(statusCode int) {
@@ -171,4 +188,14 @@ func (wrw *wrappedResponseWriter) handleResponseHeader() {
 
 	wrw.headerSent = true
 	wrw.handler(wrw.rw)
+}
+
+// isStreaming tells if the response must reach the client as it is written.
+// Traefik runs the plugin with Yaegi, which hides Flush from the reverse proxy.
+// Thus, Write flushes in the same cases as httputil.ReverseProxy does:
+// server-sent events, and responses of unknown length.
+func (wrw *wrappedResponseWriter) isStreaming() bool {
+	headers := wrw.rw.Header()
+
+	return headers.Get("Content-Length") == "" || strings.HasPrefix(headers.Get("Content-Type"), "text/event-stream")
 }
