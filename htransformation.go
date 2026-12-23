@@ -162,6 +162,13 @@ func (wrw *wrappedResponseWriter) Write(p []byte) (int, error) {
 }
 
 func (wrw *wrappedResponseWriter) WriteHeader(statusCode int) {
+	// 101 Switching Protocols is the only 1xx status that ends the response header.
+	if statusCode >= http.StatusContinue && statusCode < http.StatusOK && statusCode != http.StatusSwitchingProtocols {
+		wrw.writeInformationalHeader(statusCode)
+
+		return
+	}
+
 	wrw.handleResponseHeader()
 	wrw.rw.WriteHeader(statusCode)
 }
@@ -178,6 +185,28 @@ func (wrw *wrappedResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) 
 	}
 
 	return conn, rw, nil
+}
+
+// writeInformationalHeader sends a 1xx response, such as 103 Early Hints.
+// The final response is still to come and needs the rules too, so this restores
+// the headers: a Join rule, for example, must not apply twice to the same value.
+func (wrw *wrappedResponseWriter) writeInformationalHeader(statusCode int) {
+	headers := wrw.rw.Header()
+	original := headers.Clone()
+
+	if !wrw.headerSent {
+		wrw.handler(wrw.rw)
+	}
+
+	wrw.rw.WriteHeader(statusCode)
+
+	for name := range headers {
+		delete(headers, name)
+	}
+
+	for name, values := range original {
+		headers[name] = values //nolint:modernize // Yaegi cannot run maps.Copy.
+	}
 }
 
 func (wrw *wrappedResponseWriter) handleResponseHeader() {
