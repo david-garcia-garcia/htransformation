@@ -93,10 +93,10 @@ Each example below is one item of the `Rules` list.
 To choose a Rule you have to fill the `Type` field with one of the following:
 
 - 'Case'            : to change the case of header values
-- 'CopyToRequest'   : to copy response headers to the request, for the access logs
 - 'Del'             : to Delete a header
 - 'Join'            : to Join values on a header
 - 'Rename'          : to rename a header
+- 'ResponseToRequest': to copy response headers to the request, for the access logs
 - 'RewriteValueRule': to rewrite header values
 - 'Set'             : to Set a header
 
@@ -339,9 +339,9 @@ X-Tenant: acme-corp
 The rule converts each character on its own, so `ß` stays `ß` in upper case.
 If the `Header` regex matches `Host`, the rule also converts the request host.
 
-#### CopyToRequest
+#### ResponseToRequest
 
-A CopyToRequest rule will copy the response headers identified by a matching regex to the request.
+A ResponseToRequest rule will copy the response headers identified by a matching regex to the request.
 The Traefik access logs can record request headers, so a service can add its own data to them.
 
 It needs 1 argument
@@ -356,11 +356,11 @@ It has 2 optional arguments
 The rule ignores `SetOnResponse`.
 
 ```yaml
-# Example CopyToRequest
+# Example ResponseToRequest
 - Name: 'Log the app headers'
   Header: '^X-App-'
   DeleteOnResponse: true
-  Type: 'CopyToRequest'
+  Type: 'ResponseToRequest'
 ```
 
 ```text

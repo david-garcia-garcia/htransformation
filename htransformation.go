@@ -41,21 +41,21 @@ func CreateConfig() *Config {
 // New instantiates and returns the required components used to handle an HTTP request.
 func New(_ context.Context, next http.Handler, config *Config, name string) (http.Handler, error) {
 	handlerBuilder := map[types.RuleType]func(types.Rule) (types.Handler, error){
-		types.Case:             casing.New,
-		types.CopyToRequest:    copier.New,
-		types.Delete:           deleter.New,
-		types.Join:             join.New,
-		types.Rename:           rename.New,
-		types.RewriteValueRule: rewrite.New,
-		types.Set:              set.New,
+		types.Case:              casing.New,
+		types.Delete:            deleter.New,
+		types.Join:              join.New,
+		types.Rename:            rename.New,
+		types.ResponseToRequest: copier.New,
+		types.RewriteValueRule:  rewrite.New,
+		types.Set:               set.New,
 	}
 
 	reqHandlers := make([]types.Handler, 0, len(config.Rules))
 	respHandlers := make([]types.Handler, 0, len(config.Rules))
 
 	for index, rule := range config.Rules {
-		// CopyToRequest works on both sides: it cleans the request, then copies from the response.
-		if rule.Type == types.CopyToRequest {
+		// ResponseToRequest works on both sides: it cleans the request, then copies from the response.
+		if rule.Type == types.ResponseToRequest {
 			rule.SetOnResponse = true
 
 			if !rule.KeepOnRequest {
@@ -110,7 +110,7 @@ func invalidRuleTypeError(index int, rule types.Rule) error {
 
 	return fmt.Errorf("%w: rule %d (%q) has Type %q: use one of %s, %s, %s, %s, %s, %s",
 		types.ErrInvalidRuleType, index, rule.Name, rule.Type,
-		types.CopyToRequest, types.Delete, types.Join, types.Rename, types.RewriteValueRule, types.Set)
+		types.Delete, types.Join, types.Rename, types.ResponseToRequest, types.RewriteValueRule, types.Set)
 }
 
 // ServeHTTP iterates over every header to match the ones specified in the config and

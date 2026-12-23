@@ -591,6 +591,6 @@ func TestUnknownRuleTypeError(t *testing.T) {
 	assert.Equal(t, true, errors.Is(err, types.ErrInvalidRuleType))
 	assert.Equal(t,
 		`invalid rule type: rule 0 ("bad") has Type "Nope": `+
-			`use one of CopyToRequest, Del, Join, Rename, RewriteValueRule, Set`,
+			`use one of Del, Join, Rename, ResponseToRequest, RewriteValueRule, Set`,
 		err.Error())
 }

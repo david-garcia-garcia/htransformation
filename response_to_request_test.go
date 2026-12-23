@@ -11,9 +11,9 @@ import (
 	"github.com/tomMoulard/htransformation/pkg/types"
 )
 
-// TestCopyToRequest checks what the service gets, and the request headers
+// TestResponseToRequest checks what the service gets, and the request headers
 // that remain for the access logs, when the client forges a header.
-func TestCopyToRequest(t *testing.T) {
+func TestResponseToRequest(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -49,12 +49,12 @@ func TestCopyToRequest(t *testing.T) {
 			cfg.Rules = []types.Rule{{
 				Name:             "log",
 				Header:           "^X-App-",
-				Type:             types.CopyToRequest,
+				Type:             types.ResponseToRequest,
 				DeleteOnResponse: true,
 				KeepOnRequest:    test.keepOnRequest,
 			}}
 
-			handler, err := plug.New(t.Context(), next, cfg, "copy-to-request")
+			handler, err := plug.New(t.Context(), next, cfg, "response-to-request")
 			require.NoError(t, err)
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
